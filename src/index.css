@@ -15,4 +15,31 @@
 }
 body{
   background-color: #111;
+  color: white;
+}
+
+[data-theme="light"] body {
+  background-color: #f3f3f3;
+  color: #141414;
+}
+
+[data-theme="light"] .row {
+  color: #141414;
+}
+
+[data-theme="light"] .row-empty,
+[data-theme="light"] .search-page-status,
+[data-theme="light"] .search-card-meta {
+  color: #555;
+}
+
+[data-theme="light"] .search-page,
+[data-theme="light"] .search-page-bar button {
+  color: #141414;
+}
+
+[data-theme="light"] .search-card {
+  background: white;
+  color: #141414;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
 }

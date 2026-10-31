@@ -1,19 +1,33 @@
 import React from 'react';
 import Row from '../Row/Row';
 import requests from '../../../utils/requests';
+import { useApp } from '../../../context/AppContext';
 
-const Rowlist = () => {
+const Rowlist = ({ startIndex = 0 }) => {
+  const { activeProfile } = useApp();
+  const rows = [
+    { title: 'NETFLIX ORIGINALS', fetchUrl: requests.fetchNetflixOriginals, isLargeRow: true },
+    { title: 'Trending Now', fetchUrl: requests.fetchTrending },
+    { title: 'Top Rated', fetchUrl: requests.fetchTopRatedMovies },
+    { title: 'Action Movies', fetchUrl: requests.fetchActionMovies },
+    { title: 'Comedy Movies', fetchUrl: requests.fetchComedyMovies },
+    !activeProfile?.isKids && { title: 'Horror Movies', fetchUrl: requests.fetchHorrorMovies },
+    { title: 'Romance Movies', fetchUrl: requests.fetchRomanceMovies },
+    { title: 'TV Shows', fetchUrl: requests.fetchTvShow },
+    { title: 'Documentaries', fetchUrl: requests.fetchDocumentaries },
+  ].filter(Boolean);
+
   return (
     <>
-      <Row title="NETFLIX ORIGINALS" fetchUrl={requests.fetchNetflixOriginals} isLargeRow={true} />
-      <Row title="Trending Now" fetchUrl={requests.fetchTrending} />
-      <Row title="Top Rated" fetchUrl={requests.fetchTopRatedMovies} />
-      <Row title="Action Movies" fetchUrl={requests.fetchActionMovies} />
-      <Row title="Comedy Movies" fetchUrl={requests.fetchComedyMovies} />
-      <Row title="Horror Movies" fetchUrl={requests.fetchHorrorMovies} />
-      <Row title="Romance Movies" fetchUrl={requests.fetchRomanceMovies} />
-      <Row title="TV Shows" fetchUrl={requests.fetchTvShow} />
-      <Row title="Documentaries" fetchUrl={requests.fetchDocumentaries} />
+      {rows.map((row, index) => (
+        <Row
+          key={row.title}
+          title={row.title}
+          fetchUrl={row.fetchUrl}
+          isLargeRow={row.isLargeRow}
+          direction={(startIndex + index) % 2 === 0 ? 'right' : 'left'}
+        />
+      ))}
     </>
   );
 };

@@ -533,3 +533,22 @@
     width: 360px;
   }
 }
+
+.dismiss-notification {
+  margin-left: 8px;
+  background: transparent;
+  border: none;
+  color: #b3b3b3;
+  cursor: pointer;
+  display: flex;
+  padding: 0;
+}
+
+.dismiss-notification:hover {
+  color: white;
+}
+
+.quick-action-btn.active,
+.action-btn.active {
+  color: #46d369;
+}

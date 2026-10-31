@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import YouTube from 'react-youtube';
-import movieTrailer from 'movie-trailer';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import AddIcon from '@mui/icons-material/Add';
+import CheckIcon from '@mui/icons-material/Check';
 import ThumbUpIcon from '@mui/icons-material/ThumbUp';
 import ThumbDownIcon from '@mui/icons-material/ThumbDown';
 import CloseIcon from '@mui/icons-material/Close';
@@ -14,341 +14,219 @@ import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 import StarIcon from '@mui/icons-material/Star';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import DownloadIcon from '@mui/icons-material/Download';
+import { useApp } from '../../context/AppContext';
+import { getDetails, mediaTypeOf, pickTrailer, titleOf } from '../../utils/tmdb';
 import './MovieModal.css';
 
-const MovieModal = ({ movie, isOpen, onClose }) => {
+const MovieModal = ({ movie, isOpen, autoPlay = false, onClose }) => {
+  const {
+    toast,
+    isInList,
+    toggleMyList,
+    isDownloaded,
+    toggleDownload,
+    addToHistory,
+    ratings,
+    reactions,
+    setRating,
+    setReaction,
+    audioDescription,
+  } = useApp();
+  const playerRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const [details, setDetails] = useState(movie);
   const [trailerUrl, setTrailerUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [isMuted, setIsMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isInMyList, setIsInMyList] = useState(false);
-  const [userRating, setUserRating] = useState(null);
   const [showTrailer, setShowTrailer] = useState(false);
 
   useEffect(() => {
-    console.log('MovieModal - isOpen:', isOpen, 'movie:', movie?.title || movie?.name);
-    
-    if (isOpen && movie) {
-      document.body.style.overflow = 'hidden';
-      console.log('Modal opened for movie:', movie);
-      fetchTrailer();
-    } else {
-      document.body.style.overflow = 'unset';
-      setTrailerUrl('');
-      setShowTrailer(false);
-      setError('');
+    if (!isOpen || !movie) {
+      document.body.style.overflow = '';
+      return undefined;
     }
+
+    let cancelled = false;
+    document.body.style.overflow = 'hidden';
+    setDetails(movie);
+    setShowTrailer(false);
+    setTrailerUrl('');
+    setError('');
+    setIsLoading(true);
+
+    getDetails(movie)
+      .then((full) => {
+        if (cancelled) return;
+        setDetails(full);
+        const key = pickTrailer(full.videos);
+        setTrailerUrl(key);
+        if (key && autoPlay) setShowTrailer(true);
+        if (!key) setError('No trailer is available for this title');
+      })
+      .catch(() => {
+        if (!cancelled) setError('Could not load details for this title');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    const onKey = (event) => {
+      if (event.key === 'Escape') onCloseRef.current();
+    };
+    document.addEventListener('keydown', onKey);
 
     return () => {
-      document.body.style.overflow = 'unset';
+      cancelled = true;
+      document.body.style.overflow = '';
+      document.removeEventListener('keydown', onKey);
     };
-  }, [isOpen, movie]);
+  }, [isOpen, movie, autoPlay]);
 
-  const fetchTrailer = async () => {
-    if (!movie) return;
-    
-    setIsLoading(true);
-    setError('');
-    
-    try {
-      console.log('Fetching trailer for:', movie?.title || movie?.name || movie?.original_name);
-      
-      const searchQuery = movie?.title || movie?.name || movie?.original_name;
-      
-      // Try movie-trailer package first
-      let url = null;
-      try {
-        url = await movieTrailer(searchQuery);
-      } catch (trailerError) {
-        console.warn('movie-trailer package failed:', trailerError);
-        // Fallback: try with year if available
-        const year = movie.release_date ? new Date(movie.release_date).getFullYear() : '';
-        const queryWithYear = year ? `${searchQuery} ${year}` : searchQuery;
-        url = await movieTrailer(queryWithYear);
-      }
-      
-      console.log('Trailer URL found:', url);
-      
-      if (url) {
-        const urlParams = new URLSearchParams(new URL(url).search);
-        const videoId = urlParams.get('v');
-        console.log('Video ID:', videoId);
-        
-        if (videoId) {
-          setTrailerUrl(videoId);
-          setError(''); // Clear any previous errors
-        } else {
-          setError('Invalid trailer URL format');
-        }
-      } else {
-        setError('Trailer not available for this title');
-      }
-    } catch (err) {
-      console.error('Error fetching trailer:', err);
-      setError('Failed to load trailer - service may be unavailable');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  if (!isOpen || !movie || !details) return null;
 
-  const handlePlayTrailer = () => {
-    console.log('Play trailer clicked. TrailerUrl:', trailerUrl, 'IsLoading:', isLoading);
-    
-    if (trailerUrl && !isLoading) {
+  const ratingKey = `${mediaTypeOf(details)}-${details.id}`;
+  const userRating = ratings[ratingKey] || 0;
+  const reaction = reactions[ratingKey];
+  const listed = isInList(details);
+  const downloaded = isDownloaded(details);
+
+  const playTrailer = () => {
+    if (trailerUrl) {
       setShowTrailer(true);
-      showNotification('Playing trailer...');
-    } else if (isLoading) {
-      showNotification('Loading trailer...');
-    } else {
-      showNotification('Trailer not available for this title');
-      // Try to fetch trailer again
-      console.log('Retrying trailer fetch...');
-      fetchTrailer();
+      addToHistory(details);
+      if (audioDescription) toast('Audio description is on for this title');
+      return;
     }
-  };
-
-  const handlePlay = () => {
-    showNotification(`Playing: ${movie?.title || movie?.name}`);
-    // Here you would integrate with your video player
+    if (!isLoading) toast('No trailer is available for this title');
   };
 
   const handleAddToList = () => {
-    setIsInMyList(!isInMyList);
-    const action = !isInMyList ? 'Added to' : 'Removed from';
-    showNotification(`${action} My List: ${movie?.title || movie?.name}`);
+    const added = toggleMyList(details);
+    toast(added ? `Added to My List: ${titleOf(details)}` : `Removed from My List: ${titleOf(details)}`);
   };
 
-  const handleRating = (rating) => {
-    setUserRating(rating);
-    showNotification(`Rated ${rating} stars`);
+  const handleDownload = () => {
+    const added = toggleDownload(details);
+    toast(added ? `Saved to Downloads: ${titleOf(details)}` : `Removed from Downloads: ${titleOf(details)}`);
   };
 
   const toggleMute = () => {
-    setIsMuted(!isMuted);
-  };
-
-  const toggleFullscreen = () => {
-    setIsFullscreen(!isFullscreen);
-  };
-
-  const handleBackFromTrailer = () => {
-    setShowTrailer(false);
-    showNotification('Returning to movie details...');
-  };
-
-  const handleClose = () => {
-    setShowTrailer(false);
-    setTimeout(() => {
-      onClose();
-    }, 300);
-  };
-
-  const showNotification = (message) => {
-    const notification = document.createElement('div');
-    notification.textContent = message;
-    notification.style.cssText = `
-      position: fixed;
-      top: 100px;
-      right: 20px;
-      background: #e50914;
-      color: white;
-      padding: 15px 20px;
-      border-radius: 5px;
-      z-index: 20000;
-      font-family: 'Lexend', sans-serif;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-      animation: slideInRight 0.3s ease;
-    `;
-    
-    document.body.appendChild(notification);
-    setTimeout(() => {
-      notification.style.animation = 'slideOutRight 0.3s ease';
-      setTimeout(() => {
-        if (document.body.contains(notification)) {
-          document.body.removeChild(notification);
-        }
-      }, 300);
-    }, 3000);
-  };
-
-  const getYouTubeOpts = () => {
-    const baseOpts = {
-      playerVars: {
-        autoplay: 1,
-        controls: 1,
-        rel: 0,
-        showinfo: 0,
-        mute: isMuted ? 1 : 0,
-        fs: 1,
-        cc_load_policy: 1,
-        iv_load_policy: 3,
-        modestbranding: 1,
-      },
-    };
-
-    if (isFullscreen) {
-      return {
-        ...baseOpts,
-        width: '100%',
-        height: '100%',
-      };
+    const player = playerRef.current;
+    if (player) {
+      if (isMuted) player.unMute();
+      else player.mute();
     }
-
-    const width = window.innerWidth;
-    if (width < 768) {
-      return {
-        ...baseOpts,
-        height: '250',
-        width: '100%',
-      };
-    } else if (width < 1024) {
-      return {
-        ...baseOpts,
-        height: '350',
-        width: '100%',
-      };
-    } else {
-      return {
-        ...baseOpts,
-        height: '450',
-        width: '100%',
-      };
-    }
+    setIsMuted((current) => !current);
   };
 
   const formatRuntime = (minutes) => {
-    if (!minutes) return 'N/A';
+    if (!minutes) return '';
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
     return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
   };
 
-  const formatReleaseDate = (dateString) => {
-    if (!dateString) return 'N/A';
-    return new Date(dateString).getFullYear();
+  const releaseYear = () => {
+    const date = details.release_date || details.first_air_date;
+    return date ? new Date(date).getFullYear() : 'N/A';
   };
 
-  if (!isOpen || !movie) {
-    console.log('MovieModal not rendering - isOpen:', isOpen, 'movie:', !!movie);
-    return null;
-  }
-
-  console.log('MovieModal rendering for:', movie.title || movie.name);
+  const youtubeOpts = () => {
+    const baseOpts = {
+      playerVars: {
+        autoplay: 1,
+        controls: 1,
+        rel: 0,
+        modestbranding: 1,
+        mute: isMuted ? 1 : 0,
+      },
+    };
+    if (isFullscreen) return { ...baseOpts, width: '100%', height: '100%' };
+    if (window.innerWidth < 768) return { ...baseOpts, height: '250', width: '100%' };
+    if (window.innerWidth < 1024) return { ...baseOpts, height: '350', width: '100%' };
+    return { ...baseOpts, height: '450', width: '100%' };
+  };
 
   return (
-    <div className={`movie-modal-overlay ${isOpen ? 'open' : ''}`} onClick={handleClose}>
-      <div className={`movie-modal ${isFullscreen ? 'fullscreen' : ''}`} onClick={(e) => e.stopPropagation()}>
-        {/* Close Button */}
-        <button className="modal-close-btn" onClick={handleClose}>
+    <div className={`movie-modal-overlay ${isOpen ? 'open' : ''}`} onClick={onClose}>
+      <div className={`movie-modal ${isFullscreen ? 'fullscreen' : ''}`} onClick={(event) => event.stopPropagation()}>
+        <button className="modal-close-btn" onClick={onClose} aria-label="Close">
           <CloseIcon />
         </button>
 
-        {/* Video Section */}
         <div className="modal-video-section">
           {showTrailer && trailerUrl ? (
             <div className="video-container">
-              {/* Back Button for Trailer */}
-              <button className="back-btn" onClick={handleBackFromTrailer}>
+              <button className="back-btn" onClick={() => setShowTrailer(false)}>
                 <ArrowBackIcon />
                 Back to Details
               </button>
-              
-              <YouTube 
-                videoId={trailerUrl} 
-                opts={getYouTubeOpts()}
+              <YouTube
+                videoId={trailerUrl}
+                opts={youtubeOpts()}
+                onReady={(event) => {
+                  playerRef.current = event.target;
+                }}
                 onEnd={() => setShowTrailer(false)}
-                onError={(e) => {
-                  console.error('YouTube error:', e);
-                  setError('Failed to load trailer');
+                onError={() => {
+                  setError('The trailer could not be played');
                   setShowTrailer(false);
                 }}
-                onReady={(e) => {
-                  console.log('YouTube player ready');
-                }}
               />
-              
-              {/* Video Controls */}
               <div className="video-controls">
-                <button className="control-btn" onClick={toggleMute}>
+                <button className="control-btn" onClick={toggleMute} aria-label={isMuted ? 'Unmute' : 'Mute'}>
                   {isMuted ? <VolumeOffIcon /> : <VolumeUpIcon />}
                 </button>
-                <button className="control-btn" onClick={toggleFullscreen}>
+                <button className="control-btn" onClick={() => setIsFullscreen((current) => !current)} aria-label="Fullscreen">
                   {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
                 </button>
               </div>
             </div>
           ) : (
-            <div 
+            <div
               className="modal-backdrop"
               style={{
-                backgroundImage: `url(https://image.tmdb.org/t/p/original/${movie.backdrop_path})`,
+                backgroundImage: `url(https://image.tmdb.org/t/p/original/${details.backdrop_path || details.poster_path || ''})`,
               }}
             >
               <div className="backdrop-overlay">
                 <div className="modal-content-overlay">
-                  <h1 className="modal-title">
-                    {movie?.title || movie?.name || movie?.original_name}
-                  </h1>
-                  
+                  <h1 className="modal-title">{titleOf(details)}</h1>
                   <div className="modal-meta">
                     <div className="meta-item">
                       <StarIcon className="meta-icon" />
-                      <span>{movie.vote_average?.toFixed(1) || 'N/A'}</span>
+                      <span>{details.vote_average?.toFixed?.(1) || 'N/A'}</span>
                     </div>
                     <div className="meta-item">
                       <CalendarTodayIcon className="meta-icon" />
-                      <span>{formatReleaseDate(movie.release_date || movie.first_air_date)}</span>
+                      <span>{releaseYear()}</span>
                     </div>
-                    {movie.runtime && (
+                    {(details.runtime || details.episode_run_time?.[0]) && (
                       <div className="meta-item">
                         <AccessTimeIcon className="meta-icon" />
-                        <span>{formatRuntime(movie.runtime)}</span>
+                        <span>{formatRuntime(details.runtime || details.episode_run_time?.[0])}</span>
                       </div>
                     )}
                   </div>
 
                   <div className="modal-actions">
-                    <button className="action-btn primary" onClick={handlePlay}>
+                    <button className="action-btn primary" onClick={playTrailer}>
                       <PlayArrowIcon />
                       Play
                     </button>
-                    
-                    <button 
-                      className="action-btn secondary" 
-                      onClick={handlePlayTrailer}
-                      disabled={isLoading}
-                    >
+                    <button className="action-btn secondary" onClick={playTrailer} disabled={isLoading}>
                       <PlayArrowIcon />
                       {isLoading ? 'Loading...' : 'Trailer'}
                     </button>
-                    
-                    <button 
-                      className={`action-btn secondary ${isInMyList ? 'active' : ''}`}
-                      onClick={handleAddToList}
-                    >
-                      <AddIcon />
-                      {isInMyList ? 'In My List' : 'My List'}
+                    <button className={`action-btn secondary ${listed ? 'active' : ''}`} onClick={handleAddToList}>
+                      {listed ? <CheckIcon /> : <AddIcon />}
+                      {listed ? 'In My List' : 'My List'}
                     </button>
                   </div>
-
-                  {/* Debug Info - Remove in production */}
-                  {process.env.NODE_ENV === 'development' && (
-                    <div style={{ 
-                      background: 'rgba(0,0,0,0.5)', 
-                      padding: '10px', 
-                      margin: '10px 0', 
-                      borderRadius: '4px',
-                      fontSize: '12px',
-                      color: '#ccc'
-                    }}>
-                      <div>Debug Info:</div>
-                      <div>Trailer URL: {trailerUrl || 'None'}</div>
-                      <div>Loading: {isLoading ? 'Yes' : 'No'}</div>
-                      <div>Show Trailer: {showTrailer ? 'Yes' : 'No'}</div>
-                      <div>Error: {error || 'None'}</div>
-                    </div>
-                  )}
 
                   {isLoading && (
                     <div className="loading-indicator">
@@ -356,37 +234,20 @@ const MovieModal = ({ movie, isOpen, onClose }) => {
                       <span>Loading trailer...</span>
                     </div>
                   )}
-
-                  {error && (
-                    <div className="error-message">
-                      <span>{error}</span>
-                      <button 
-                        className="retry-btn" 
-                        onClick={fetchTrailer}
-                        disabled={isLoading}
-                      >
-                        Retry
-                      </button>
-                    </div>
-                  )}
+                  {error && <div className="error-message"><span>{error}</span></div>}
                 </div>
               </div>
             </div>
           )}
         </div>
 
-        {/* Details Section */}
         {!isFullscreen && (
           <div className="modal-details">
             <div className="details-main">
               <div className="overview-section">
                 <h3>Overview</h3>
-                <p className="overview-text">
-                  {movie.overview || 'No description available.'}
-                </p>
+                <p className="overview-text">{details.overview || 'No description available.'}</p>
               </div>
-
-              {/* User Rating */}
               <div className="rating-section">
                 <h4>Rate this title</h4>
                 <div className="star-rating">
@@ -394,50 +255,63 @@ const MovieModal = ({ movie, isOpen, onClose }) => {
                     <button
                       key={star}
                       className={`star-btn ${userRating >= star ? 'active' : ''}`}
-                      onClick={() => handleRating(star)}
+                      onClick={() => {
+                        setRating(details, star);
+                        toast(`Rated ${star} star${star > 1 ? 's' : ''}`);
+                      }}
                     >
                       <StarIcon />
                     </button>
                   ))}
                 </div>
               </div>
-
-              {/* Quick Actions */}
               <div className="quick-actions">
-                <button className="quick-action-btn">
+                <button
+                  className={`quick-action-btn ${reaction === 'like' ? 'active' : ''}`}
+                  onClick={() => {
+                    setReaction(details, 'like');
+                    toast(reaction === 'like' ? 'Like removed' : 'Liked');
+                  }}
+                  aria-label="Like"
+                >
                   <ThumbUpIcon />
                 </button>
-                <button className="quick-action-btn">
+                <button
+                  className={`quick-action-btn ${reaction === 'dislike' ? 'active' : ''}`}
+                  onClick={() => {
+                    setReaction(details, 'dislike');
+                    toast(reaction === 'dislike' ? 'Dislike removed' : 'Not for me');
+                  }}
+                  aria-label="Dislike"
+                >
                   <ThumbDownIcon />
+                </button>
+                <button className={`quick-action-btn ${downloaded ? 'active' : ''}`} onClick={handleDownload} aria-label="Download">
+                  <DownloadIcon />
                 </button>
               </div>
             </div>
-
             <div className="details-sidebar">
-              {movie.genres && (
+              {details.genres?.length > 0 && (
                 <div className="detail-item">
                   <strong>Genres:</strong>
                   <div className="genre-tags">
-                    {movie.genres.map((genre) => (
-                      <span key={genre.id} className="genre-tag">
-                        {genre.name}
-                      </span>
+                    {details.genres.map((genre) => (
+                      <span key={genre.id} className="genre-tag">{genre.name}</span>
                     ))}
                   </div>
                 </div>
               )}
-
-              {movie.production_companies && movie.production_companies.length > 0 && (
+              {details.production_companies?.length > 0 && (
                 <div className="detail-item">
                   <strong>Production:</strong>
-                  <span>{movie.production_companies[0].name}</span>
+                  <span>{details.production_companies[0].name}</span>
                 </div>
               )}
-
-              {movie.original_language && (
+              {details.original_language && (
                 <div className="detail-item">
                   <strong>Language:</strong>
-                  <span>{movie.original_language.toUpperCase()}</span>
+                  <span>{details.original_language.toUpperCase()}</span>
                 </div>
               )}
             </div>

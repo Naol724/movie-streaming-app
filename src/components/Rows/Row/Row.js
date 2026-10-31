@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
 import "./Row.css";
 import axios from "../../../utils/axios";
-import movieTrailer from 'movie-trailer';
 import YouTube from 'react-youtube';
 import StopIcon from '@mui/icons-material/Stop';
+import { useApp } from '../../../context/AppContext';
+import { getDetails, pickTrailer, yearOf } from '../../../utils/tmdb';
+import PosterRail from '../PosterRail/PosterRail';
 
-const Row = ({ title, fetchUrl, isLargeRow }) => {
+const Row = ({ title, fetchUrl, isLargeRow, direction = 'right' }) => {
   const [movies, setMovies] = useState([]);
   const [trailerUrl, setTrailerUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [currentMovie, setCurrentMovie] = useState(null);
+  const [trailerLoading, setTrailerLoading] = useState(false);
+  const { toast, addToHistory, openMovie } = useApp();
 
   const base_url = "https://image.tmdb.org/t/p/original";
 
@@ -33,49 +37,29 @@ const Row = ({ title, fetchUrl, isLargeRow }) => {
   }, [fetchUrl]);
 
   const handleClick = async (movie) => {
-    console.log("Movie clicked:", movie?.title || movie?.name); // Debug log
-    
-    if (trailerUrl) {
+    if (trailerUrl && currentMovie?.id === movie.id) {
       setTrailerUrl("");
       setCurrentMovie(null);
       return;
     }
 
-    // Set current movie immediately for faster UI response
     setCurrentMovie(movie);
-    
+    setTrailerLoading(true);
     try {
-      // Show loading state immediately
-      const loadingNotification = showLoadingNotification("Loading trailer...");
-      
-      // Use Promise.race to timeout after 5 seconds
-      const trailerPromise = movieTrailer(movie?.title || movie?.name || movie?.original_name);
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Timeout')), 5000)
-      );
-      
-      const url = await Promise.race([trailerPromise, timeoutPromise]);
-      
-      // Remove loading notification
-      removeNotification(loadingNotification);
-      
-      if (url) {
-        const urlParams = new URLSearchParams(new URL(url).search);
-        const videoId = urlParams.get("v");
-        if (videoId) {
-          setTrailerUrl(videoId);
-          console.log("Trailer found:", videoId);
-        } else {
-          throw new Error("No video ID found");
-        }
+      const details = await getDetails(movie);
+      const videoId = pickTrailer(details.videos);
+      if (videoId) {
+        setTrailerUrl(videoId);
+        addToHistory(movie);
       } else {
-        throw new Error("No trailer URL found");
+        setTrailerUrl("");
+        openMovie(details);
       }
-    } catch (error) {
-      console.log("Trailer not found or timeout:", error);
-      // Show fallback content immediately
-      setTrailerUrl("dQw4w9WgXcQ"); // Rick Roll as fallback - you can change this
-      showNotification("Trailer not available, showing sample video");
+    } catch {
+      setTrailerUrl("");
+      toast("Could not load the trailer");
+    } finally {
+      setTrailerLoading(false);
     }
   };
 
@@ -84,90 +68,6 @@ const Row = ({ title, fetchUrl, isLargeRow }) => {
     setCurrentMovie(null);
   };
 
-  const showLoadingNotification = (message) => {
-    const notification = document.createElement('div');
-    notification.textContent = message;
-    notification.className = 'loading-notification';
-    notification.style.cssText = `
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: rgba(0, 0, 0, 0.9);
-      color: white;
-      padding: 20px 30px;
-      border-radius: 8px;
-      z-index: 10000;
-      font-family: 'Lexend', sans-serif;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-      display: flex;
-      align-items: center;
-      gap: 15px;
-    `;
-    
-    // Add loading spinner
-    const spinner = document.createElement('div');
-    spinner.style.cssText = `
-      width: 20px;
-      height: 20px;
-      border: 2px solid #333;
-      border-top: 2px solid #e50914;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-    `;
-    
-    // Add spinner animation
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-      }
-    `;
-    document.head.appendChild(style);
-    
-    notification.appendChild(spinner);
-    document.body.appendChild(notification);
-    return notification;
-  };
-
-  const removeNotification = (notification) => {
-    if (notification && document.body.contains(notification)) {
-      document.body.removeChild(notification);
-    }
-  };
-
-  const showNotification = (message) => {
-    const notification = document.createElement('div');
-    notification.textContent = message;
-    notification.style.cssText = `
-      position: fixed;
-      top: 100px;
-      right: 20px;
-      background: #e50914;
-      color: white;
-      padding: 15px 20px;
-      border-radius: 5px;
-      z-index: 10000;
-      font-family: 'Lexend', sans-serif;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-      animation: slideInRight 0.3s ease;
-    `;
-    
-    document.body.appendChild(notification);
-    setTimeout(() => {
-      if (document.body.contains(notification)) {
-        notification.style.animation = 'slideOutRight 0.3s ease';
-        setTimeout(() => {
-          if (document.body.contains(notification)) {
-            document.body.removeChild(notification);
-          }
-        }, 300);
-      }
-    }, 3000);
-  };
-
-  // Optimized YouTube player options for faster loading
   const getYouTubeOpts = () => {
     const width = window.innerWidth;
     const baseOpts = {
@@ -228,9 +128,9 @@ const Row = ({ title, fetchUrl, isLargeRow }) => {
     <div className="row">
       <h2>{title}</h2>
 
-      <div className="row__posters">
-        {movies.map((movie, index) => (
-          <div key={index} className="poster-container" onClick={() => handleClick(movie)}>
+      <PosterRail direction={direction}>
+        {movies.map((movie) => (
+          <div key={`${movie.id}-${movie.media_type || title}`} className="poster-container" onClick={() => handleClick(movie)}>
             <img
               src={`${base_url}${isLargeRow ? movie.poster_path : movie.backdrop_path}`}
               alt={movie.name || movie.title || 'Movie poster'}
@@ -252,7 +152,7 @@ const Row = ({ title, fetchUrl, isLargeRow }) => {
                     ⭐ {movie.vote_average?.toFixed(1) || 'N/A'}
                   </span>
                   <span className="year">
-                    {new Date(movie.release_date || movie.first_air_date).getFullYear() || 'N/A'}
+                    {yearOf(movie) || 'N/A'}
                   </span>
                 </div>
                 <p className="movie-description">
@@ -262,7 +162,9 @@ const Row = ({ title, fetchUrl, isLargeRow }) => {
             </div>
           </div>
         ))}
-      </div>
+      </PosterRail>
+
+      {trailerLoading && <div className="loading">Loading trailer...</div>}
 
       {trailerUrl && currentMovie && (
         <div className="trailer-section">
@@ -291,7 +193,7 @@ const Row = ({ title, fetchUrl, isLargeRow }) => {
                     ⭐ {currentMovie.vote_average?.toFixed(1) || 'N/A'}
                   </span>
                   <span className="year-full">
-                    {new Date(currentMovie.release_date || currentMovie.first_air_date).getFullYear() || 'N/A'}
+                    {yearOf(currentMovie) || 'N/A'}
                   </span>
                   <span className="type-full">
                     {currentMovie.title ? 'Movie' : 'TV Series'}

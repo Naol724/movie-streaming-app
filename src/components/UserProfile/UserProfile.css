@@ -49,6 +49,17 @@
   font-size: 26px;
 }
 
+.avatar-letter {
+  color: white;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.avatar-letter.large {
+  font-size: 26px;
+}
+
 .dropdown-arrow {
   font-size: 22px;
   transition: transform 0.3s ease;

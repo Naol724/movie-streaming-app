@@ -4,17 +4,18 @@ import requests from "../../utils/requests";
 import Classes from "./Banner.module.css";
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import AddIcon from '@mui/icons-material/Add';
+import CheckIcon from '@mui/icons-material/Check';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import MovieModal from '../MovieModal/MovieModal';
+import { useApp } from '../../context/AppContext';
+import { titleOf } from '../../utils/tmdb';
 
 const Banner = () => {
   const [movies, setMovies] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
-  const [selectedMovie, setSelectedMovie] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { openMovie, toggleMyList, isInList, toast, audioDescription } = useApp();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -46,78 +47,6 @@ const Banner = () => {
   const truncate = (str, n) =>
     str?.length > n ? str.slice(0, n - 1) + "…" : str;
 
-  const handlePlay = () => {
-    const currentMovie = movies[currentIndex];
-    console.log("Playing:", currentMovie?.title || currentMovie?.name);
-    showNotification(`Playing: ${currentMovie?.title || currentMovie?.name}`);
-  };
-
-  const handleMyList = () => {
-    const currentMovie = movies[currentIndex];
-    console.log("Added to My List:", currentMovie?.title || currentMovie?.name);
-    showNotification(`Added to My List: ${currentMovie?.title || currentMovie?.name}`);
-  };
-
-  const handleMoreInfo = async () => {
-    const currentMovie = movies[currentIndex];
-    
-    try {
-      // Fetch additional movie details
-      const movieId = currentMovie.id;
-      const detailsUrl = currentMovie.title 
-        ? `https://api.themoviedb.org/3/movie/${movieId}?api_key=${process.env.REACT_APP_API_KEY}`
-        : `https://api.themoviedb.org/3/tv/${movieId}?api_key=${process.env.REACT_APP_API_KEY}`;
-      
-      const response = await axios.get(detailsUrl);
-      const movieWithDetails = { ...currentMovie, ...response.data };
-      
-      setSelectedMovie(movieWithDetails);
-      setIsModalOpen(true);
-      showNotification(`More info: ${currentMovie?.title || currentMovie?.name}`);
-    } catch (error) {
-      console.error('Error fetching movie details:', error);
-      // Fallback to basic movie data
-      setSelectedMovie(currentMovie);
-      setIsModalOpen(true);
-      showNotification(`More info: ${currentMovie?.title || currentMovie?.name}`);
-    }
-  };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setTimeout(() => {
-      setSelectedMovie(null);
-    }, 300);
-  };
-
-  const showNotification = (message) => {
-    const notification = document.createElement('div');
-    notification.textContent = message;
-    notification.style.cssText = `
-      position: fixed;
-      top: 100px;
-      right: 20px;
-      background: #e50914;
-      color: white;
-      padding: 15px 20px;
-      border-radius: 5px;
-      z-index: 10000;
-      font-family: 'Lexend', sans-serif;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-      animation: slideInRight 0.3s ease;
-    `;
-    
-    document.body.appendChild(notification);
-    setTimeout(() => {
-      notification.style.animation = 'slideOutRight 0.3s ease';
-      setTimeout(() => {
-        if (document.body.contains(notification)) {
-          document.body.removeChild(notification);
-        }
-      }, 300);
-    }, 3000);
-  };
-
   const goToPrevious = () => {
     setIsAutoPlaying(false);
     setCurrentIndex(currentIndex === 0 ? movies.length - 1 : currentIndex - 1);
@@ -147,8 +76,6 @@ const Banner = () => {
     );
   }
 
-  const currentMovie = movies[currentIndex];
-
   return (
     <>
       <div className={Classes.banner_carousel}>
@@ -177,24 +104,30 @@ const Banner = () => {
                 <div className={Classes.banner__buttons}>
                   <button 
                     className={`${Classes.banner__button} ${Classes.play}`}
-                    onClick={handlePlay}
+                    onClick={() => {
+                      openMovie(movie, { autoPlay: true });
+                      if (audioDescription) toast(`Audio description is on for ${titleOf(movie)}`);
+                    }}
                   >
                     <PlayArrowIcon />
                     Play
                   </button>
                   <button 
                     className={Classes.banner__button}
-                    onClick={handleMoreInfo}
+                    onClick={() => openMovie(movie)}
                   >
                     <InfoOutlinedIcon />
                     More Info
                   </button>
                   <button 
                     className={Classes.banner__button}
-                    onClick={handleMyList}
+                    onClick={() => {
+                      const added = toggleMyList(movie);
+                      toast(added ? `Added to My List: ${titleOf(movie)}` : `Removed from My List: ${titleOf(movie)}`);
+                    }}
                   >
-                    <AddIcon />
-                    My List
+                    {isInList(movie) ? <CheckIcon /> : <AddIcon />}
+                    {isInList(movie) ? 'In My List' : 'My List'}
                   </button>
                 </div>
               </div>
@@ -244,12 +177,6 @@ const Banner = () => {
         </div>
       </div>
 
-      {/* Movie Modal */}
-      <MovieModal 
-        movie={selectedMovie}
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-      />
     </>
   );
 };
