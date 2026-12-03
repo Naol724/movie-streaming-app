@@ -1,328 +1,247 @@
-# Netflix Clone - React Application
+# VYORA — Discover. Explore. Experience.
 
-A fully responsive Netflix clone built with React, featuring a modern UI, movie browsing, search functionality, and trailer playback capabilities.
-
-![Netflix Clone](./public/Netflix-1.png)
-![Poster trend ](./public/Netfilx-2.png)
-![Movie Category](./public/Netfix-3.png)
-
-## 🎬 Features
-
-### Core Functionality
-
-- **Movie Browsing**: Browse movies by categories (Netflix Originals, Trending, Top Rated, etc.)
-- **Search System**: Real-time movie search with autocomplete and results dropdown
-- **Trailer Playback**: Watch movie trailers with YouTube integration
-- **Responsive Design**: Fully responsive from 320px to large desktop screens
-- **Interactive UI**: Hover effects, animations, and smooth transitions
-
-### User Interface
-
-- **Netflix-Style Header**: Sticky navigation with scroll effects
-- **Carousel Banner**: Auto-rotating featured content with manual controls
-- **Movie Rows**: Horizontally scrollable movie categories
-- **Mobile Menu**: Hamburger menu for mobile navigation
-- **User Profile**: Profile dropdown with user information and settings
-- **Notifications**: Smart notification system with categorized alerts
-
-### Technical Features
-
-- **Mobile-First Design**: Optimized for all screen sizes (320px+)
-- **Performance Optimized**: Fast loading with optimized images and API calls
-- **Modern React**: Built with React hooks and functional components
-- **CSS Modules**: Scoped styling with CSS modules
-- **API Integration**: The Movie Database (TMDb) API integration
-- **Error Handling**: Comprehensive error handling and loading states
-
-## 🚀 Live Demo
-
-[View Live Demo](https://naol724.github.io/react-movie-app)
-
-## 📱 Responsive Design
-
-The application is fully responsive and works seamlessly across all devices:
-
-- **Mobile**: 320px - 767px (Optimized for small screens)
-- **Tablet**: 768px - 1023px (Enhanced layout)
-- **Desktop**: 1024px - 1439px (Full features)
-- **Large Desktop**: 1440px+ (Maximum experience)
-
-## 🛠️ Technologies Used
-
-- **Frontend**: React 18+, JavaScript ES6+
-- **Styling**: CSS3, CSS Modules, Flexbox, Grid
-- **Icons**: Material-UI Icons
-- **API**: The Movie Database (TMDb) API
-- **Video**: YouTube API for trailer playback
-- **Build Tool**: Create React App
-- **Package Manager**: npm
-
-## 📦 Installation & Setup
-
-### Prerequisites
-
-- Node.js (v14 or higher)
-- npm or yarn
-- TMDb API key
-
-### Installation Steps
-
-1. **Clone the repository**
-
-   ```bash
-   git clone https://github.com/yourusername/netflix-clone.git
-   cd netflix-clone
-   ```
-
-2. **Install dependencies**
-
-   ```bash
-   npm install
-   ```
-
-3. **Set up environment variables**
-   Create a `.env` file in the root directory:
-
-   ```env
-   REACT_APP_API_KEY=your_tmdb_api_key_here
-   ```
-
-4. **Start the development server**
-
-   ```bash
-   npm start
-   ```
-
-5. **Open your browser**
-   Navigate to [http://localhost:3000](http://localhost:3000)
-
-## 🚀 Deployment
-
-### GitHub Pages Deployment
-
-This project is configured for easy deployment to GitHub Pages:
-
-1. **Update your repository**:
-   ```bash
-   git add .
-   git commit -m "Deploy to GitHub Pages"
-   git push origin main
-   ```
-
-2. **Deploy using npm script**:
-   ```bash
-   npm run deploy
-   ```
-   
-   This will:
-   - Build the production version
-   - Deploy to the `gh-pages` branch
-   - Make your app live at `https://yourusername.github.io/repository-name`
-
-### Manual Deployment to Other Platforms
-
-#### Netlify
-1. Connect your GitHub repository to Netlify
-2. Set build command: `npm run build`
-3. Set publish directory: `build`
-4. Add environment variable: `REACT_APP_API_KEY=your_api_key`
-
-#### Vercel
-1. Install Vercel CLI: `npm i -g vercel`
-2. Run: `vercel`
-3. Follow the prompts and add your API key as environment variable
-
-#### AWS Amplify
-1. Connect your GitHub repository
-2. Configure build settings:
-   - Build command: `npm run build`
-   - Base directory: `/`
-   - Publish directory: `build`
-3. Add environment variables in the console
-
-### Environment Variables for Production
-
-**Important**: Always add your API key as an environment variable in your hosting platform's settings:
-
-- **GitHub Pages**: Add to repository secrets (Settings > Secrets > Actions)
-- **Netlify**: Site settings > Build & deploy > Environment variables
-- **Vercel**: Project settings > Environment variables
-- **AWS Amplify**: App settings > Environment variables
-
-### Custom Domain Setup
-
-For custom domains, update the `homepage` field in `package.json`:
-
-```json
-{
-  "homepage": "https://yourdomain.com"
-}
-```
-
-Then rebuild and redeploy:
-```bash
-npm run build
-npm run deploy
-```
-
-## 🎯 Available Scripts
-
-### `npm start`
-
-Runs the app in development mode at [http://localhost:3000](http://localhost:3000)
-
-### `npm test`
-
-Launches the test runner in interactive watch mode
-
-### `npm run build`
-
-Builds the app for production to the `build` folder
-
-### `npm run deploy`
-
-Deploys the app to GitHub Pages (requires `gh-pages` package)
-
-### `npm run eject`
-
-**Note: This is a one-way operation!** Ejects from Create React App
-
-## 📁 Project Structure
-
-```
-netflix-clone/
-├── public/
-│   ├── index.html
-│   ├── Netflix (1).ico
-│   └── manifest.json
-├── src/
-│   ├── components/
-│   │   ├── Header/
-│   │   │   ├── Header.js
-│   │   │   └── header.module.css
-│   │   ├── Banner/
-│   │   │   ├── Banner.js
-│   │   │   └── Banner.module.css
-│   │   ├── Rows/
-│   │   │   ├── Row/
-│   │   │   └── RowsList/
-│   │   ├── Search/
-│   │   ├── UserProfile/
-│   │   ├── Notifications/
-│   │   ├── MovieModal/
-│   │   └── Footer/
-│   ├── utils/
-│   │   ├── axios.js
-│   │   └── requests.js
-│   ├── assets/
-│   │   └── images/
-│   ├── App.js
-│   ├── App.css
-│   └── index.js
-├── .env
-├── package.json
-└── README.md
-```
-
-## 🎨 Key Components
-
-### Header Component
-
-- Responsive navigation with mobile hamburger menu
-- Search functionality with real-time results
-- User profile dropdown with settings
-- Notifications system
-- Scroll-based styling changes
-
-### Banner Component
-
-- Auto-rotating carousel with featured content
-- Manual navigation controls
-- Progress indicators
-- Responsive design for all screen sizes
-
-### Row Component
-
-- Horizontally scrollable movie lists
-- Hover effects with movie descriptions
-- Trailer playback integration
-- Category-based movie organization
-
-### Search Component
-
-- Real-time search with debouncing
-- Dropdown results with movie posters
-- Mobile-optimized interface
-- Clear and loading states
-
-## 🔧 Configuration
-
-### API Setup
-
-1. Get your API key from [The Movie Database](https://www.themoviedb.org/settings/api)
-2. Add it to your `.env` file as `REACT_APP_API_KEY`
-
-### Customization
-
-- **Colors**: Modify CSS variables in component files
-- **Layout**: Adjust responsive breakpoints in CSS
-- **Content**: Update movie categories in `requests.js`
-
-## 📱 Mobile Features
-
-- **Touch-friendly**: Optimized touch targets (minimum 44px)
-- **Swipe navigation**: Horizontal scrolling for movie rows
-- **Mobile menu**: Collapsible navigation for small screens
-- **Responsive images**: Optimized image loading for mobile
-- **Performance**: Fast loading on mobile networks
-
-## 🎭 UI/UX Features
-
-- **Smooth animations**: CSS transitions and transforms
-- **Loading states**: Skeleton screens and spinners
-- **Error handling**: User-friendly error messages
-- **Accessibility**: ARIA labels and keyboard navigation
-- **Visual feedback**: Hover states and active indicators
-
-## 🚀 Performance Optimizations
-
-- **Lazy loading**: Images load as needed
-- **Debounced search**: Reduced API calls
-- **Optimized re-renders**: React.memo and useCallback
-- **Compressed assets**: Optimized images and fonts
-- **Efficient API calls**: Cached responses where possible
-
-## 🐛 Known Issues & Solutions
-
-- **Trailer loading**: Some movies may not have available trailers
-- **API limits**: Rate limiting may occur with heavy usage
-- **Mobile Safari**: Some CSS features may need fallbacks
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- [The Movie Database (TMDb)](https://www.themoviedb.org/) for the movie data API
-- [Netflix](https://netflix.com) for design inspiration
-- [Material-UI](https://mui.com/) for icons
-- [Create React App](https://create-react-app.dev/) for the project setup
-
-## 📞 Contact
-
-Your Name - [your.email@example.com](mailto:your.email@example.com)
-
-Project Link: [https://github.com/yourusername/netflix-clone](https://github.com/yourusername/netflix-clone)
+A production-quality, full-stack movie discovery and entertainment platform. VYORA allows users to discover movies and TV shows, watch official trailers, build personal watchlists, rate and review titles, and receive personalized recommendations.
 
 ---
 
-⭐ **Star this repository if you found it helpful!**
+## Tech Stack
+
+| Layer    | Technology                                                     |
+|----------|----------------------------------------------------------------|
+| Frontend | React 19, Vite 6, Tailwind CSS v4, React Router v7, TanStack Query v5 |
+| Backend  | Node.js, Express 5, Mongoose 8, MongoDB Atlas                  |
+| Auth     | JWT (HTTP-only cookies), bcryptjs                              |
+| External | TMDB API (movie metadata + trailers)                           |
+| Icons    | Lucide React                                                   |
+
+---
+
+## Project Structure
+
+```
+vyora/
+├── client/           # Frontend (Vite + React)
+│   ├── src/
+│   │   ├── components/     # Shared UI components
+│   │   ├── context/        # AppContext (UI + local state)
+│   │   ├── features/       # Feature modules (auth, movies, watchlist)
+│   │   ├── pages/          # Route-level pages
+│   │   ├── services/       # API client (api.js)
+│   │   ├── styles/         # globals.css (Tailwind + design tokens)
+│   │   └── utils/          # TMDB helpers, axios client
+│   └── vite.config.js
+│
+├── server/           # Backend (Express + MongoDB)
+│   ├── src/
+│   │   ├── config/         # env.js, database.js
+│   │   ├── middleware/      # auth, error handling, rate limiting
+│   │   ├── models/          # 11 Mongoose models
+│   │   ├── modules/         # Feature modules (auth, movies, watchlist, …)
+│   │   └── utils/           # logger, apiResponse helpers
+│   └── package.json
+│
+└── package.json      # Root — monorepo scripts
+```
+
+---
+
+## Quick Start
+
+### 1. Prerequisites
+
+- Node.js 18+
+- npm 9+
+- A [TMDB API key](https://www.themoviedb.org/settings/api)
+- A MongoDB Atlas cluster (or local MongoDB instance)
+
+### 2. Clone and install
+
+```bash
+git clone <your-repo-url>
+cd vyora
+npm install          # installs root concurrently
+npm install --prefix client
+npm install --prefix server
+```
+
+### 3. Configure environment variables
+
+**Server** — copy and fill in:
+```bash
+cp server/.env.example server/.env
+```
+
+Required variables:
+```env
+PORT=5000
+NODE_ENV=development
+MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>.mongodb.net/vyora
+JWT_SECRET=<64+ character random string>
+JWT_REFRESH_SECRET=<different 64+ character random string>
+TMDB_API_KEY=<your TMDB API key>
+CLIENT_ORIGIN=http://localhost:3000
+```
+
+**Client** — copy and fill in (optional for development):
+```bash
+cp client/.env.example client/.env
+```
+
+```env
+VITE_API_BASE_URL=http://localhost:5000/api/v1
+```
+
+### 4. Run in development
+
+```bash
+# Start both frontend and backend:
+npm run dev
+
+# Or individually:
+npm run dev:client   # http://localhost:3000
+npm run dev:server   # http://localhost:5000
+```
+
+### 5. Production build
+
+```bash
+npm run build        # builds client/dist/
+```
+
+---
+
+## API Reference
+
+Base URL: `/api/v1`
+
+### Auth
+| Method | Path                        | Description          |
+|--------|-----------------------------|----------------------|
+| POST   | /auth/register              | Create account       |
+| POST   | /auth/login                 | Login                |
+| POST   | /auth/logout                | Logout               |
+| GET    | /auth/me                    | Current user         |
+| POST   | /auth/change-password       | Change password      |
+| POST   | /auth/refresh               | Refresh access token |
+
+### Movies (TMDB Proxy)
+| Method | Path                            | Description          |
+|--------|---------------------------------|----------------------|
+| GET    | /movies/trending                | Trending titles      |
+| GET    | /movies/popular                 | Popular movies       |
+| GET    | /movies/top-rated               | Top-rated movies     |
+| GET    | /movies/upcoming                | Upcoming releases    |
+| GET    | /movies/:id                     | Movie / TV details   |
+| GET    | /movies/:id/similar             | Similar titles       |
+| GET    | /movies/:id/recommendations     | TMDB recommendations |
+
+### Search
+| Method | Path        | Description                    |
+|--------|-------------|--------------------------------|
+| GET    | /search     | Search movies + TV (`?query=`) |
+
+### Watchlist (Auth required)
+| Method | Path                    | Description          |
+|--------|-------------------------|----------------------|
+| GET    | /watchlist              | Get watchlist        |
+| POST   | /watchlist              | Add to watchlist     |
+| PATCH  | /watchlist/:tmdbId      | Update status        |
+| DELETE | /watchlist/:tmdbId      | Remove from watchlist|
+
+### Favorites, Reviews, Ratings
+Similar CRUD patterns — see `server/src/modules/`.
+
+### Admin (ADMIN role required)
+| Method | Path                    | Description          |
+|--------|-------------------------|----------------------|
+| GET    | /admin/analytics        | Platform stats       |
+| GET    | /admin/users            | User management      |
+| PATCH  | /admin/reviews/:id      | Moderate review      |
+| GET    | /admin/reports          | View reports         |
+
+---
+
+## Testing
+
+The project ships with 48 automated tests (all passing):
+
+```bash
+# Server — 31 tests (unit + integration against MongoDB)
+npm test --prefix server
+
+# Client — 17 unit tests (TMDB helpers, pure functions)
+npm test --prefix client
+```
+
+**Server tests cover:**
+- Auth: validation (422), registration + cookie issuance, duplicate rejection (409),
+  wrong password (401), login, `/auth/me` with and without a session, `/health`
+- Watchlist: auth guard, validation, add, idempotency (unique index), list, remove, 404
+- Favorites: add, status check, remove
+- Recommendation engine: merge/dedupe/exclusion logic (pure functions)
+- API response helpers and error factory
+
+**Client tests cover:** `mediaTypeOf`, `titleOf`, `yearOf`, `posterUrl`,
+`compactTitle`, `pickTrailer` — the pure helpers used across the whole UI.
+
+**CI:** `.github/workflows/ci.yml` runs both suites on every push/PR
+(server tests run against a MongoDB service container; the client is also
+production-built and the bundle uploaded as an artifact). Add your TMDB key
+as the `TMDB_API_KEY` repository secret for full coverage.
+
+---
+
+## Deployment
+
+### Frontend — Vercel
+
+1. Connect your GitHub repo to Vercel.
+2. Set **Root Directory** to `client`.
+3. Set **Build Command** to `node node_modules/vite/bin/vite.js build`.
+4. Set **Output Directory** to `dist`.
+5. Add environment variable: `VITE_API_BASE_URL=https://your-api.onrender.com/api/v1`
+6. Add `client/public/_redirects`:
+   ```
+   /*  /index.html  200
+   ```
+
+### Backend — Render
+
+1. Create a new **Web Service** pointing to the `server/` directory.
+2. Build command: `npm install`
+3. Start command: `node src/index.js`
+4. Add all required environment variables from `server/.env.example`.
+5. Set `NODE_ENV=production`.
+
+### Database — MongoDB Atlas
+
+1. Create a free M0 cluster at [atlas.mongodb.com](https://atlas.mongodb.com).
+2. Create a database user with read/write permissions.
+3. Whitelist `0.0.0.0/0` (or your server IP) in Network Access.
+4. Copy the connection string into `MONGODB_URI`.
+
+---
+
+## Security Notes
+
+- Passwords are hashed with bcryptjs (12 rounds).
+- JWTs are stored in HTTP-only, Secure, SameSite cookies — never in localStorage.
+- All private API routes require a valid JWT.
+- Admin routes additionally require the `ADMIN` role (server-side check).
+- Rate limiting: 200 req/15 min globally, 15 req/15 min on auth endpoints.
+- TMDB API key is server-side only — never exposed to the client bundle.
+- Input validation on all POST/PATCH endpoints via `express-validator`.
+
+---
+
+## TMDB Attribution
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+![TMDB Logo](https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg)
+
+---
+
+## License
+
+MIT
